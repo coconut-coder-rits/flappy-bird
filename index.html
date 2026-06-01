@@ -1,0 +1,921 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flappy Bird - Colorful Edition</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        min-height: 100vh;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        font-family: "Arial", sans-serif;
+        overflow: hidden;
+      }
+
+      .game-container {
+        position: relative;
+        width: 400px;
+        height: 600px;
+        background: linear-gradient(180deg, #87ceeb 0%, #e0f6ff 100%);
+        border: 4px solid #ff6b9d;
+        border-radius: 10px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+        overflow: hidden;
+      }
+
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      .score-board {
+        position: absolute;
+        top: 20px;
+        left: 20px;
+        z-index: 10;
+        font-size: 24px;
+        font-weight: bold;
+        color: #fff;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+      }
+
+      .current-score {
+        background: linear-gradient(135deg, #ff6b9d, #ffc75f);
+        padding: 10px 20px;
+        border-radius: 8px;
+        margin-bottom: 10px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .high-score {
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        padding: 10px 20px;
+        border-radius: 8px;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .game-over-screen {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0, 0, 0, 0.8);
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+        flex-direction: column;
+        border-radius: 10px;
+      }
+
+      .game-over-screen.show {
+        display: flex;
+      }
+
+      .game-over-content {
+        text-align: center;
+        background: linear-gradient(135deg, #ff6b9d, #ffc75f);
+        padding: 40px;
+        border-radius: 15px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.3);
+      }
+
+      .game-over-content h1 {
+        font-size: 48px;
+        color: #fff;
+        margin-bottom: 20px;
+        text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.3);
+      }
+
+      .game-over-stats {
+        font-size: 24px;
+        color: #fff;
+        margin: 15px 0;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+      }
+
+      .restart-btn {
+        margin-top: 30px;
+        padding: 15px 40px;
+        font-size: 20px;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        color: white;
+        border: none;
+        border-radius: 25px;
+        cursor: pointer;
+        font-weight: bold;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .restart-btn:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+      }
+
+      .restart-btn:active {
+        transform: translateY(-1px);
+      }
+
+      .start-screen {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(135deg, #667eea, #764ba2);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 100;
+        flex-direction: column;
+        border-radius: 10px;
+      }
+
+      .start-screen.hide {
+        display: none;
+      }
+
+      .start-content {
+        text-align: center;
+        background: rgba(255, 255, 255, 0.1);
+        padding: 50px;
+        border-radius: 20px;
+        backdrop-filter: blur(10px);
+      }
+
+      .start-content h1 {
+        font-size: 56px;
+        color: #ffc75f;
+        margin-bottom: 20px;
+        text-shadow: 3px 3px 10px rgba(0, 0, 0, 0.5);
+        animation: bounce 2s infinite;
+      }
+
+      @keyframes bounce {
+        0%,
+        100% {
+          transform: translateY(0);
+        }
+        50% {
+          transform: translateY(-20px);
+        }
+      }
+
+      .start-content p {
+        font-size: 18px;
+        color: #fff;
+        margin-bottom: 30px;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+      }
+
+      .start-btn {
+        padding: 15px 40px;
+        font-size: 24px;
+        background: linear-gradient(135deg, #ff6b9d, #ffc75f);
+        color: white;
+        border: none;
+        border-radius: 25px;
+        cursor: pointer;
+        font-weight: bold;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+      }
+
+      .start-btn:hover {
+        transform: scale(1.05);
+        box-shadow: 0 6px 25px rgba(0, 0, 0, 0.4);
+      }
+
+      .reset-btn {
+        margin-top: 15px;
+        padding: 10px 25px;
+        font-size: 14px;
+        background: linear-gradient(135deg, #ff6b6b, #ff4757);
+        color: white;
+        border: none;
+        border-radius: 20px;
+        cursor: pointer;
+        font-weight: bold;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+      }
+
+      .reset-btn:hover {
+        transform: scale(1.05);
+        box-shadow: 0 6px 20px rgba(255, 71, 87, 0.4);
+      }
+
+      .reset-btn:active {
+        transform: scale(0.98);
+      }
+
+      .instructions {
+        margin-top: 30px;
+        font-size: 16px;
+        color: #fff;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.3);
+        line-height: 1.6;
+      }
+
+      .admin-badge {
+        position: absolute;
+        top: 20px;
+        right: 20px;
+        background: linear-gradient(135deg, #ff1493, #ff69b4);
+        color: white;
+        padding: 8px 15px;
+        border-radius: 20px;
+        font-size: 12px;
+        font-weight: bold;
+        display: none;
+        z-index: 11;
+        animation: pulse 1s infinite;
+        box-shadow: 0 0 20px rgba(255, 20, 147, 0.6);
+      }
+
+      .admin-badge.active {
+        display: block;
+      }
+
+      @keyframes pulse {
+        0%,
+        100% {
+          transform: scale(1);
+        }
+        50% {
+          transform: scale(1.1);
+        }
+      }
+
+      .celebration-screen {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: linear-gradient(
+          45deg,
+          #ff1493,
+          #ff69b4,
+          #ffd700,
+          #00ff00,
+          #00ffff
+        );
+        background-size: 400% 400%;
+        display: none;
+        justify-content: center;
+        align-items: center;
+        z-index: 200;
+        flex-direction: column;
+        border-radius: 10px;
+        animation: gradientShift 3s ease infinite;
+      }
+
+      .celebration-screen.show {
+        display: flex;
+      }
+
+      @keyframes gradientShift {
+        0% {
+          background-position: 0% 50%;
+        }
+        50% {
+          background-position: 100% 50%;
+        }
+        100% {
+          background-position: 0% 50%;
+        }
+      }
+
+      .celebration-content {
+        text-align: center;
+        background: rgba(0, 0, 0, 0.7);
+        padding: 50px;
+        border-radius: 20px;
+        box-shadow: 0 0 50px rgba(255, 215, 0, 0.8);
+        animation: scaleIn 0.6s ease-out;
+      }
+
+      @keyframes scaleIn {
+        0% {
+          transform: scale(0.5);
+          opacity: 0;
+        }
+        100% {
+          transform: scale(1);
+          opacity: 1;
+        }
+      }
+
+      .celebration-content h1 {
+        font-size: 64px;
+        margin-bottom: 20px;
+        animation: bounce 0.8s infinite;
+      }
+
+      .celebration-content h2 {
+        font-size: 42px;
+        color: #ffd700;
+        margin-bottom: 20px;
+        text-shadow: 0 0 20px rgba(255, 215, 0, 0.8);
+      }
+
+      .celebration-content p {
+        font-size: 24px;
+        color: #fff;
+        margin: 15px 0;
+        text-shadow: 0 0 10px rgba(0, 0, 0, 0.5);
+      }
+
+      .celebration-btn {
+        margin-top: 30px;
+        padding: 15px 40px;
+        font-size: 20px;
+        background: linear-gradient(135deg, #ffd700, #ffa500);
+        color: #000;
+        border: none;
+        border-radius: 25px;
+        cursor: pointer;
+        font-weight: bold;
+        transition:
+          transform 0.2s,
+          box-shadow 0.2s;
+        box-shadow: 0 4px 20px rgba(255, 215, 0, 0.4);
+      }
+
+      .celebration-btn:hover {
+        transform: scale(1.1);
+        box-shadow: 0 6px 30px rgba(255, 215, 0, 0.6);
+      }
+
+      .confetti {
+        position: absolute;
+        pointer-events: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="game-container">
+      <canvas id="gameCanvas" width="400" height="600"></canvas>
+
+      <div class="score-board">
+        <div class="current-score">Score: <span id="currentScore">0</span></div>
+        <div class="high-score">High: <span id="highScore">0</span></div>
+      </div>
+
+      <div class="admin-badge" id="adminBadge">🎮 ADMIN MODE</div>
+
+      <div class="start-screen" id="startScreen">
+        <div class="start-content">
+          <h1>🐦 Flappy Bird</h1>
+          <p>Tap or Click to Jump!</p>
+          <button class="start-btn" onclick="startGame()">START GAME</button>
+          <div class="instructions">
+            <p>✨ Avoid the pipes</p>
+            <p>🎯 Get the highest score</p>
+            <p>📊 Your high score is saved</p>
+          </div>
+          <button class="reset-btn" onclick="resetHighScore()">
+            🔄 RESET HIGH SCORE
+          </button>
+        </div>
+      </div>
+
+      <div class="game-over-screen" id="gameOverScreen">
+        <div class="game-over-content">
+          <h1>GAME OVER! 💥</h1>
+          <div class="game-over-stats">
+            <div style="margin: 10px 0">
+              Score: <span id="finalScore">0</span>
+            </div>
+            <div style="margin: 10px 0">
+              High Score: <span id="finalHighScore">0</span>
+            </div>
+          </div>
+          <button class="restart-btn" onclick="restartGame()">
+            PLAY AGAIN
+          </button>
+        </div>
+      </div>
+
+      <div class="celebration-screen" id="celebrationScreen">
+        <div class="celebration-content">
+          <h1>🎉✨🎊</h1>
+          <h2>LEGENDARY LEVEL!</h2>
+          <p>You've reached LEVEL 2000! 🏆</p>
+          <p>You are a TRUE FLAPPY BIRD MASTER! 👑</p>
+          <p style="font-size: 30px; margin-top: 20px">⭐ INFINITE POWER ⭐</p>
+          <button class="celebration-btn" onclick="closeCelebration()">
+            Continue Playing
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const canvas = document.getElementById("gameCanvas");
+      const ctx = canvas.getContext("2d");
+
+      // Game variables
+      let gameRunning = false;
+      let gameStarted = false;
+      let score = 0;
+      let highScore = localStorage.getItem("flappyBirdHighScore") || 0;
+      let adminModeActive = false;
+      let level2000Reached = false;
+
+      // Key states for admin cheat
+      let shiftPressed = false;
+      let ctrlPressed = false;
+      let spacePressed = false;
+
+      // Bird object
+      const bird = {
+        x: 50,
+        y: 300,
+        width: 30,
+        height: 30,
+        gravity: 0.4,
+        lift: -9,
+        velocity: 0,
+        radius: 15,
+      };
+
+      // Pipes array
+      let pipes = [];
+      const pipeWidth = 60;
+      let pipeGap = 120;
+      const pipeGapNormal = 120;
+      const pipeGapEasy = 180; // Larger gap for admin mode
+      let pipeFrequency = 100;
+      let pipeSpeed = 3;
+      const pipeSpeedNormal = 3;
+      const pipeSpeedEasy = 1.5; // Slower for admin mode
+      let pipeCounter = 0;
+
+      // Colors
+      const colors = {
+        skyBlue: "#87CEEB",
+        bird: "#FFD700",
+        pipe: "#2ecc71",
+        pipeShade: "#27ae60",
+        background: "#E0F6FF",
+        cloudColor: "#fff",
+      };
+
+      // Update high score display
+      document.getElementById("highScore").textContent = highScore;
+
+      // Draw bird
+      function drawBird() {
+        // Bird body (gradient yellow)
+        ctx.fillStyle = colors.bird;
+        ctx.beginPath();
+        ctx.arc(bird.x, bird.y, bird.radius, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bird eye
+        ctx.fillStyle = "#000";
+        ctx.beginPath();
+        ctx.arc(bird.x + 5, bird.y - 5, 5, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bird pupil
+        ctx.fillStyle = "#fff";
+        ctx.beginPath();
+        ctx.arc(bird.x + 6, bird.y - 4, 2, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Bird beak
+        ctx.fillStyle = "#FF6B6B";
+        ctx.beginPath();
+        ctx.moveTo(bird.x + 10, bird.y);
+        ctx.lineTo(bird.x + 20, bird.y - 3);
+        ctx.lineTo(bird.x + 20, bird.y + 3);
+        ctx.fill();
+
+        // Bird wing
+        ctx.fillStyle = "#FFA500";
+        ctx.beginPath();
+        ctx.ellipse(bird.x - 8, bird.y, 10, 15, -0.3, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Draw pipes
+      function drawPipes() {
+        pipes.forEach((pipe) => {
+          // Top pipe
+          ctx.fillStyle = colors.pipe;
+          ctx.fillRect(pipe.x, 0, pipeWidth, pipe.topHeight);
+
+          // Top pipe highlight
+          ctx.fillStyle = colors.pipeShade;
+          ctx.fillRect(pipe.x + 2, 0, pipeWidth - 4, pipe.topHeight);
+
+          // Bottom pipe
+          ctx.fillStyle = colors.pipe;
+          ctx.fillRect(
+            pipe.x,
+            pipe.bottomY,
+            pipeWidth,
+            canvas.height - pipe.bottomY,
+          );
+
+          // Bottom pipe highlight
+          ctx.fillStyle = colors.pipeShade;
+          ctx.fillRect(
+            pipe.x + 2,
+            pipe.bottomY,
+            pipeWidth - 4,
+            canvas.height - pipe.bottomY,
+          );
+
+          // Pipe glow effect
+          ctx.strokeStyle = "rgba(46, 204, 113, 0.5)";
+          ctx.lineWidth = 3;
+          ctx.strokeRect(pipe.x, 0, pipeWidth, pipe.topHeight);
+          ctx.strokeRect(
+            pipe.x,
+            pipe.bottomY,
+            pipeWidth,
+            canvas.height - pipe.bottomY,
+          );
+        });
+      }
+
+      // Draw clouds
+      function drawClouds() {
+        ctx.fillStyle = "rgba(255, 255, 255, 0.7)";
+
+        // Cloud 1
+        drawCloud(100, 80, 50);
+
+        // Cloud 2
+        drawCloud(300, 120, 40);
+
+        // Cloud 3
+        drawCloud(150, 200, 45);
+      }
+
+      function drawCloud(x, y, size) {
+        ctx.beginPath();
+        ctx.arc(x, y, size, 0, Math.PI * 2);
+        ctx.arc(x + size, y - size / 2, size * 0.8, 0, Math.PI * 2);
+        ctx.arc(x + size * 2, y, size, 0, Math.PI * 2);
+        ctx.arc(x + size * 1.5, y + size / 2, size * 0.9, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Update game
+      function update() {
+        // Bird gravity
+        bird.velocity += bird.gravity;
+        bird.y += bird.velocity;
+
+        // Pipe movement
+        for (let i = pipes.length - 1; i >= 0; i--) {
+          pipes[i].x -= pipeSpeed;
+
+          // Check if bird passed pipe
+          if (pipes[i].x + pipeWidth < bird.x && !pipes[i].passed) {
+            pipes[i].passed = true;
+            score++;
+            document.getElementById("currentScore").textContent = score;
+
+            // Check if level 2000 reached
+            if (score >= 2000 && !level2000Reached) {
+              level2000Reached = true;
+              showCelebration();
+            }
+          }
+
+          // Remove off-screen pipes
+          if (pipes[i].x < -pipeWidth) {
+            pipes.splice(i, 1);
+          }
+        }
+
+        // Generate new pipes
+        pipeCounter++;
+        if (pipeCounter > pipeFrequency) {
+          const topHeight = Math.random() * (canvas.height - pipeGap - 60) + 30;
+          pipes.push({
+            x: canvas.width,
+            topHeight: topHeight,
+            bottomY: topHeight + pipeGap,
+            passed: false,
+          });
+          pipeCounter = 0;
+        }
+
+        // Collision detection
+        checkCollisions();
+      }
+
+      // Check collisions
+      function checkCollisions() {
+        // Ground/ceiling collision
+        if (bird.y + bird.radius > canvas.height || bird.y - bird.radius < 0) {
+          endGame();
+          return;
+        }
+
+        // Pipe collision
+        pipes.forEach((pipe) => {
+          if (
+            bird.x + bird.radius > pipe.x &&
+            bird.x - bird.radius < pipe.x + pipeWidth
+          ) {
+            if (
+              bird.y - bird.radius < pipe.topHeight ||
+              bird.y + bird.radius > pipe.bottomY
+            ) {
+              endGame();
+            }
+          }
+        });
+      }
+
+      // Draw game
+      function draw() {
+        // Clear canvas
+        ctx.fillStyle = colors.skyBlue;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw background gradient
+        const gradient = ctx.createLinearGradient(0, 0, 0, canvas.height);
+        gradient.addColorStop(0, "#87CEEB");
+        gradient.addColorStop(1, "#E0F6FF");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw clouds
+        drawClouds();
+
+        // Draw game elements
+        drawPipes();
+        drawBird();
+
+        // Ground line
+        ctx.strokeStyle = "#8B7355";
+        ctx.lineWidth = 3;
+        ctx.setLineDash([10, 10]);
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height - 5);
+        ctx.lineTo(canvas.width, canvas.height - 5);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Activate admin mode (Cheat Code)
+      function activateAdminMode() {
+        if (!adminModeActive && gameStarted && gameRunning) {
+          adminModeActive = true;
+          document.getElementById("adminBadge").classList.add("active");
+
+          // Boost score to random value between 900-1125
+          const boostScore = Math.floor(Math.random() * (1125 - 900 + 1) + 900);
+          score = boostScore;
+          document.getElementById("currentScore").textContent = score;
+
+          // Make game easier
+          pipeGap = pipeGapEasy;
+          pipeSpeed = pipeSpeedEasy;
+
+          // Visual feedback
+          console.log(
+            "🎮 ADMIN MODE ACTIVATED! Score boosted to " + boostScore,
+          );
+          createConfetti();
+        }
+      }
+
+      // Show celebration screen
+      function showCelebration() {
+        gameRunning = false;
+        document.getElementById("celebrationScreen").classList.add("show");
+        createMassConfetti();
+      }
+
+      // Close celebration
+      function closeCelebration() {
+        document.getElementById("celebrationScreen").classList.remove("show");
+        gameRunning = true;
+      }
+
+      // Create confetti animation
+      function createConfetti() {
+        for (let i = 0; i < 20; i++) {
+          const confetti = document.createElement("div");
+          confetti.className = "confetti";
+          confetti.style.left = Math.random() * 100 + "%";
+          confetti.style.top = "-10px";
+          confetti.style.width = Math.random() * 10 + 5 + "px";
+          confetti.style.height = confetti.style.width;
+          confetti.style.backgroundColor = [
+            "#FF6B9D",
+            "#FFC75F",
+            "#667eea",
+            "#2ecc71",
+            "#FF1493",
+          ][Math.floor(Math.random() * 5)];
+          confetti.style.borderRadius = "50%";
+          confetti.style.opacity = "0.8";
+
+          const duration = Math.random() * 2 + 2;
+          const xMove = (Math.random() - 0.5) * 200;
+
+          confetti.animate(
+            [
+              { transform: "translateY(0) translateX(0)", opacity: 1 },
+              {
+                transform: `translateY(${canvas.height}px) translateX(${xMove}px)`,
+                opacity: 0,
+              },
+            ],
+            {
+              duration: duration * 1000,
+              easing: "ease-in",
+            },
+          );
+
+          document.querySelector(".game-container").appendChild(confetti);
+
+          setTimeout(() => confetti.remove(), duration * 1000);
+        }
+      }
+
+      // Create massive confetti for level 2000
+      function createMassConfetti() {
+        for (let i = 0; i < 100; i++) {
+          const confetti = document.createElement("div");
+          confetti.className = "confetti";
+          confetti.style.left = Math.random() * 100 + "%";
+          confetti.style.top = "-10px";
+          confetti.style.width = Math.random() * 15 + 5 + "px";
+          confetti.style.height = confetti.style.width;
+          confetti.style.backgroundColor = [
+            "#FFD700",
+            "#FF1493",
+            "#00FF00",
+            "#00FFFF",
+            "#FF69B4",
+          ][Math.floor(Math.random() * 5)];
+          confetti.style.borderRadius = "50%";
+          confetti.style.opacity = "0.9";
+
+          const duration = Math.random() * 3 + 2;
+          const xMove = (Math.random() - 0.5) * 300;
+          const rotation = Math.random() * 720;
+
+          confetti.animate(
+            [
+              {
+                transform: `translateY(0) translateX(0) rotate(0deg)`,
+                opacity: 1,
+              },
+              {
+                transform: `translateY(${canvas.height}px) translateX(${xMove}px) rotate(${rotation}deg)`,
+                opacity: 0,
+              },
+            ],
+            {
+              duration: duration * 1000,
+              easing: "cubic-bezier(0.25, 0.46, 0.45, 0.94)",
+            },
+          );
+
+          document.querySelector(".game-container").appendChild(confetti);
+
+          setTimeout(() => confetti.remove(), duration * 1000);
+        }
+      }
+
+      // Game loop
+      function gameLoop() {
+        if (gameStarted && gameRunning) {
+          update();
+        }
+        draw();
+        requestAnimationFrame(gameLoop);
+      }
+
+      // Start game
+      function startGame() {
+        document.getElementById("startScreen").classList.add("hide");
+        gameStarted = true;
+        gameRunning = true;
+        score = 0;
+        bird.y = 300;
+        bird.velocity = 0;
+        pipes = [];
+        pipeCounter = 0;
+        adminModeActive = false;
+        level2000Reached = false;
+        pipeGap = pipeGapNormal;
+        pipeSpeed = pipeSpeedNormal;
+        document.getElementById("adminBadge").classList.remove("active");
+        document.getElementById("currentScore").textContent = score;
+        document.getElementById("gameOverScreen").classList.remove("show");
+      }
+
+      // End game
+      function endGame() {
+        gameRunning = false;
+
+        // Update high score
+        if (score > highScore) {
+          highScore = score;
+          localStorage.setItem("flappyBirdHighScore", highScore);
+        }
+
+        // Show game over screen
+        document.getElementById("finalScore").textContent = score;
+        document.getElementById("finalHighScore").textContent = highScore;
+        document.getElementById("gameOverScreen").classList.add("show");
+      }
+
+      // Restart game
+      function restartGame() {
+        startGame();
+      }
+
+      // Reset high score
+      function resetHighScore() {
+        if (
+          confirm(
+            "🚨 Are you sure you want to RESET your high score to 0? This cannot be undone!",
+          )
+        ) {
+          highScore = 0;
+          localStorage.setItem("flappyBirdHighScore", 0);
+          document.getElementById("highScore").textContent = 0;
+          alert("✅ High score has been reset to 0!");
+        }
+      }
+
+      // Input handling
+      document.addEventListener("click", () => {
+        if (gameStarted && gameRunning) {
+          bird.velocity = bird.lift;
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        // Track key states for admin cheat code
+        if (e.shiftKey) shiftPressed = true;
+        if (e.ctrlKey || e.metaKey) ctrlPressed = true;
+        if (e.code === "Space") spacePressed = true;
+
+        // Check for admin cheat code: Shift + Control + Space
+        if (shiftPressed && ctrlPressed && spacePressed) {
+          activateAdminMode();
+          shiftPressed = false;
+          ctrlPressed = false;
+          spacePressed = false;
+        }
+
+        // Normal game controls
+        if (e.code === "Space" && gameStarted && gameRunning) {
+          bird.velocity = bird.lift;
+          e.preventDefault();
+        }
+      });
+
+      document.addEventListener("keyup", (e) => {
+        // Reset key states
+        if (!e.shiftKey) shiftPressed = false;
+        if (!e.ctrlKey && !e.metaKey) ctrlPressed = false;
+        if (e.code === "Space") spacePressed = false;
+      });
+
+      // Touch support for mobile
+      document.addEventListener("touchstart", () => {
+        if (gameStarted && gameRunning) {
+          bird.velocity = bird.lift;
+        }
+      });
+
+      // Start the game loop
+      gameLoop();
+    </script>
+  </body>
+</html>
